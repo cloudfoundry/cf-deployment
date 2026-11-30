@@ -1,22 +1,22 @@
 # kind-neville
 
-Validate cf-deployment on Kubernetes using [kind-deployment](https://github.com/cloudfoundry/kind-deployment).
+Validate cf-deployment on Kubernetes using [k8s-deployment](https://github.com/cloudfoundry/k8s-deployment).
 
 ## Goal
 
 Validate that release versions on cf-deployment `develop` also work when
 deployed on Kubernetes, in parallel with the existing BOSH-based validation.
 
-cf-deployment **orchestrates** — it triggers kind-deployment's existing
+cf-deployment **orchestrates** — it triggers k8s-deployment's existing
 GitHub Actions workflows and consumes the result. All Kubernetes logic
-(Helm charts, image builds, `make up`, test suites) stays in kind-deployment.
+(Helm charts, image builds, `make up`, test suites) stays in k8s-deployment.
 
 ---
 
 ## How it works
 
 The implementation uses
-[kind-deployment PR #424](https://github.com/cloudfoundry/kind-deployment/pull/424)
+[k8s-deployment PR #424](https://github.com/cloudfoundry/k8s-deployment/pull/424)
 (already merged), which adds a `fresh-validation` boolean input to
 `kind-smoke.yaml` and `kind-cats.yaml`. When `fresh-validation: true` is
 passed via `workflow_dispatch`, the workflow runs
@@ -44,7 +44,7 @@ develop (trigger)
 
 Inside each kind workflow:
 
-1. Checkout kind-deployment @ `main`
+1. Checkout k8s-deployment @ `main`
 2. `sync-cf-deployment-versions.py --ref develop` (updates chart versions)
 3. `make up` (deploy CF on kind)
 4. Run smoke tests / CATS
@@ -109,4 +109,4 @@ version 2 (labelled "cf-deployment"), created by the WG for this integration.
 | cf-deployment | [#1359](https://github.com/cloudfoundry/cf-deployment/pull/1359) — pipeline jobs |
 | runtime-ci | [#687](https://github.com/cloudfoundry/runtime-ci/pull/687) — reusable trigger task |
 | cf-deployment-concourse-tasks | [#249](https://github.com/cloudfoundry/cf-deployment-concourse-tasks/pull/249) — add `gh` CLI to image |
-| kind-deployment | [#424](https://github.com/cloudfoundry/kind-deployment/pull/424) — `fresh-validation` input (merged) |
+| k8s-deployment | [#424](https://github.com/cloudfoundry/k8s-deployment/pull/424) — `fresh-validation` input (merged) |
