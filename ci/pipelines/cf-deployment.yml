@@ -555,6 +555,7 @@ jobs:
         environments/test/luna/use-operator-provided-router-tls-certificate.yml
         environments/test/luna/change-deployment-name-for-nfs-test-server.yml
   - task: bosh-deploy-cf
+    attempts: 2
     file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
     input_mapping:
       bbl-state: relint-envs
@@ -1550,6 +1551,7 @@ jobs:
           environments/test/snitch/use-default-route-registrar-timeout-for-api.yml
           environments/test/snitch/use-debug-level-logging.yml
     - task: bosh-deploy-cf
+      attempts: 2
       file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
       input_mapping:
         bbl-state: relint-envs
