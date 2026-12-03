@@ -44,6 +44,7 @@ jobs:
           BBL_STATE_DIR: environments/test/bellatrix/bbl-state
         task: upload-jammy-stemcell
       - file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
+        attempts: 2
         input_mapping:
           bbl-state: relint-envs
           ops-files: cf-deployment
