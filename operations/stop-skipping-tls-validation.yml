@@ -1,15 +1,11 @@
 ---
-- type: remove
-  path: /instance_groups/name=smoke-tests/jobs/name=smoke_tests/properties/smoke_tests/skip_ssl_validation
-
-- type: remove
-  path: /instance_groups/name=api/jobs/name=cloud_controller_ng/properties/ssl/skip_cert_verify
-
-- type: remove
-  path: /instance_groups/name=cc-worker/jobs/name=cloud_controller_worker/properties/ssl/skip_cert_verify
-
-- type: remove
-  path: /instance_groups/name=log-api/jobs/name=loggregator_trafficcontroller/properties/ssl/skip_cert_verify
-
-- type: remove
-  path: /instance_groups/name=scheduler/jobs/name=cloud_controller_clock/properties/ssl/skip_cert_verify
+# DEPRECATED — this ops file is now a no-op and is kept only for backwards
+# compatibility so that existing pipelines and deploy scripts referencing it
+# do not break.
+#
+# As of https://github.com/cloudfoundry/cf-deployment/issues/954, TLS
+# certificate validation is enabled by default in cf-deployment.yml, so there
+# is no longer anything for this ops file to remove. To restore the previous
+# behaviour of skipping TLS validation (e.g. in environments whose load
+# balancer certificates are self-signed or otherwise untrusted), apply
+# operations/skip-tls-validation.yml instead.
