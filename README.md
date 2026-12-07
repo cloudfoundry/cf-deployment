@@ -43,20 +43,20 @@ or an external deployment.
 
 ## <a name='tls'></a> TLS validation
 
+By default, `cf-deployment` validates `TLS` certificates
+for all components
+that access each other via the "front door"
+of the Cloud Foundry load balancer.
+This requires valid or otherwise trusted
+load balancer certificates.
+
 Many test, development, and "getting started" environments
 do not have valid `TLS` certificates
 installed in their load balancers. For ease of use in such environments,
-`cf-deployment` skips `TLS` validation
-on some components
-that access each other via the "front door"
-of the Cloud Foundry load balancer.
-
-Deployers who have valid
-or otherwise trusted
-load balancer certificates should use the
-[stop-skipping-tls-validation.yml](operations/stop-skipping-tls-validation.yml) opsfile
-to force the validation of `TLS` certificates
-for all components.
+deployers can apply the
+[skip-tls-validation.yml](operations/skip-tls-validation.yml) opsfile
+to skip `TLS` validation
+on the components that access each other via the load balancer's "front door".
 
 ## <a name='deploying-cf'></a>Deploying CF
 Deployment instructions are verbose so we've moved them into a [dedicated deployment guide here](texts/deployment-guide.md).
