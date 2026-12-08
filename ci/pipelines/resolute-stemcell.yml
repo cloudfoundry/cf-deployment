@@ -1,5 +1,5 @@
 jobs:
-  - name: ipv6-acquire-pool
+  - name: bbr-acquire-pool
     plan:
       - in_parallel:
           steps:
@@ -9,23 +9,23 @@ jobs:
               trigger: true
             - params:
                 acquire: true
-              put: ipv6-pool
+              put: bbr-pool
         timeout: 4h
     serial: true
   - name: deploy-cf
     plan:
       - in_parallel:
           steps:
-            - get: ipv6-pool
+            - get: bbr-pool
               passed:
-                - ipv6-acquire-pool
+                - bbr-acquire-pool
               trigger: true
             - get: resolute-stemcell
               passed:
-                - ipv6-acquire-pool
+                - bbr-acquire-pool
             - get: cf-deployment
               passed:
-                - ipv6-acquire-pool
+                - bbr-acquire-pool
             - get: cf-deployment-concourse-tasks
             - get: runtime-ci
             - get: relint-envs
@@ -33,7 +33,7 @@ jobs:
         input_mapping:
           bbl-state: relint-envs
         params:
-          BBL_STATE_DIR: environments/test/dobby/bbl-state
+          BBL_STATE_DIR: environments/test/bbr/bbl-state
           IGNORE_ERRORS: "true"
         task: guarantee-no-existing-cf-deployment
       - file: runtime-ci/tasks/bosh-upload-stemcell/task.yml
@@ -41,20 +41,20 @@ jobs:
           bbl-state: relint-envs
           stemcell: resolute-stemcell
         params:
-          BBL_STATE_DIR: environments/test/dobby/bbl-state
+          BBL_STATE_DIR: environments/test/bbr/bbl-state
         task: upload-resolute-stemcell
       - file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
         input_mapping:
           bbl-state: relint-envs
           ops-files: cf-deployment
         params:
-          BBL_STATE_DIR: environments/test/dobby/bbl-state
+          BBL_STATE_DIR: environments/test/bbr/bbl-state
           OPS_FILES: |
             operations/experimental/use-resolute-stemcell.yml
             operations/stop-skipping-tls-validation.yml
             operations/use-internal-lookup-for-route-services.yml
             operations/experimental/colocate-smoke-tests-on-cc-worker.yml
-          SYSTEM_DOMAIN: cf.dobby.env.wg-ard.ci.cloudfoundry.org
+          SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
           SKIP_STEMCELL_UPLOAD: true
           REGENERATE_CREDENTIALS: true
         task: deploy-cf
@@ -65,42 +65,42 @@ jobs:
               input_mapping:
                 bbl-state: relint-envs
               params:
-                BBL_STATE_DIR: environments/test/dobby/bbl-state
+                BBL_STATE_DIR: environments/test/bbr/bbl-state
                 INSTANCE_GROUP_NAME: credhub
                 SECURITY_GROUP_NAME: credhub
-                SYSTEM_DOMAIN: cf.dobby.env.wg-ard.ci.cloudfoundry.org
+                SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
               task: open-asgs-for-credhub
             - file: cf-deployment-concourse-tasks/open-asgs-for-bosh-instance-group/task.yml
               attempts: 3
               input_mapping:
                 bbl-state: relint-envs
               params:
-                BBL_STATE_DIR: environments/test/dobby/bbl-state
+                BBL_STATE_DIR: environments/test/bbr/bbl-state
                 INSTANCE_GROUP_NAME: uaa
                 SECURITY_GROUP_NAME: uaa
-                SYSTEM_DOMAIN: cf.dobby.env.wg-ard.ci.cloudfoundry.org
+                SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
               task: open-asgs-for-uaa
             - file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
               attempts: 3
               input_mapping:
                 bbl-state: relint-envs
               params:
-                BBL_STATE_DIR: environments/test/dobby/bbl-state
+                BBL_STATE_DIR: environments/test/bbr/bbl-state
                 ENABLED_FEATURE_FLAGS: |
                   diego_docker
                   task_creation
                   service_instance_sharing
-                SYSTEM_DOMAIN: cf.dobby.env.wg-ard.ci.cloudfoundry.org
+                SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
               task: enable-docker-and-tasks
     public: true
     serial: true
     serial_groups:
-      - ipv6-smokes
-      - ipv6-cats
+      - bbr-smokes
+      - bbr-cats
   - name: run-smoke-tests
     plan:
       - do:
-          - get: ipv6-pool
+          - get: bbr-pool
             passed:
               - deploy-cf
             trigger: true
@@ -112,18 +112,18 @@ jobs:
         input_mapping:
           bbl-state: relint-envs
         params:
-          BBL_STATE_DIR: environments/test/dobby/bbl-state
+          BBL_STATE_DIR: environments/test/bbr/bbl-state
           ERRAND_NAME: smoke_tests
           INSTANCE: cc-worker/first
         task: bosh-run-errand-smoke-tests
     public: true
     serial: true
     serial_groups:
-      - ipv6-smokes
+      - bbr-smokes
   - name: run-cats
     plan:
       - do:
-          - get: ipv6-pool
+          - get: bbr-pool
             passed:
               - run-smoke-tests
             trigger: true
@@ -139,8 +139,8 @@ jobs:
               cf-acceptance-tests: cf-acceptance-tests-rc
               integration-configs: relint-envs
             params:
-              BBL_STATE_DIR: environments/test/dobby/bbl-state
-              CATS_INTEGRATION_CONFIG_FILE: environments/test/dobby/integration_config.json
+              BBL_STATE_DIR: environments/test/bbr/bbl-state
+              CATS_INTEGRATION_CONFIG_FILE: environments/test/bbr/integration_config.json
             task: update-integration-configs
           - file: cf-deployment-concourse-tasks/run-cats/task.yml
             input_mapping:
@@ -148,7 +148,7 @@ jobs:
               integration-config: updated-integration-configs
             params:
               CAPTURE_LOGS: "true"
-              CONFIG_FILE_PATH: environments/test/dobby/integration_config.json
+              CONFIG_FILE_PATH: environments/test/bbr/integration_config.json
               SKIP_REGEXP: "shows logs and metrics"
               NODES: "12"
             task: run-cats
@@ -156,11 +156,11 @@ jobs:
     public: true
     serial: true
     serial_groups:
-      - ipv6-cats
-  - name: ipv6-delete-deployment
+      - bbr-cats
+  - name: bbr-delete-deployment
     plan:
       - do:
-          - get: ipv6-pool
+          - get: bbr-pool
             passed:
               - run-cats
             trigger: true
@@ -172,29 +172,29 @@ jobs:
             input_mapping:
               bbl-state: relint-envs
             params:
-              BBL_STATE_DIR: environments/test/dobby/bbl-state
+              BBL_STATE_DIR: environments/test/bbr/bbl-state
               IGNORE_ERRORS: "true"
             task: delete-deployment-cf
           - file: cf-deployment-concourse-tasks/bosh-cleanup/task.yml
             input_mapping:
               bbl-state: relint-envs
             params:
-              BBL_STATE_DIR: environments/test/dobby/bbl-state
+              BBL_STATE_DIR: environments/test/bbr/bbl-state
             task: run-bosh-cleanup
           - params:
-              release: ipv6-pool
-            put: ipv6-pool
+              release: bbr-pool
+            put: bbr-pool
         timeout: 4h
     public: true
     serial: true
   - ensure:
       try:
         params:
-          release: ipv6-pool
-        put: ipv6-pool
-    name: ipv6-release-pool-manual
+          release: bbr-pool
+        put: bbr-pool
+    name: bbr-release-pool-manual
     plan:
-      - get: ipv6-pool
+      - get: bbr-pool
 resources:
   - name: daily
     type: time
@@ -204,7 +204,7 @@ resources:
   - icon: dna
     name: resolute-stemcell
     source:
-      name: bosh-aws-xen-hvm-ubuntu-resolute
+      name: bosh-google-kvm-ubuntu-resolute
     type: bosh-io-stemcell
   - icon: github
     name: cf-acceptance-tests-rc
@@ -235,11 +235,11 @@ resources:
     source:
       uri: https://github.com/cloudfoundry/runtime-ci.git
     type: git
-  - name: ipv6-pool
+  - name: bbr-pool
     type: pool
     icon: pool
     source:
       uri: git@github.com:cloudfoundry/relint-ci-pools
       branch: main
-      pool: ipv6
+      pool: bbr
       private_key: ((ard_wg_gitbot_ssh_key.private_key))
