@@ -1,0 +1,35 @@
+---
+# Deploys cf-deployment to a throw-away BOSH Director that uses the Docker CPI
+# and runs the smoke tests against it.
+#
+# The image is provided by the pipeline, must be
+# ghcr.io/cloudfoundry/bosh/docker-cpi, and the step must set `privileged: true`
+# because dockerd and the Director's containers run inside of the task container.
+platform: linux
+
+inputs:
+- name: cf-deployment    # cf-deployment repo, also contains this task
+- name: extra-ops-files  # optional, extra ops files, see EXTRA_OPS_FILES
+  optional: true
+
+run:
+  path: cf-deployment/ci/tasks/docker-cpi-deploy-and-smoke/task.sh
+
+params:
+  SYSTEM_DOMAIN: 10.245.0.34.sslip.io
+  # - Must resolve to the router's static IP (10.245.0.34, see
+  #   operations/docker-cpi.yml). Any `*.10.245.0.34.sslip.io` style wildcard
+  #   DNS name works, since the VMs are Docker containers on a private network.
+
+  OPS_FILES:
+  # - Newline-separated list of ops files, relative to the root of the
+  #   `cf-deployment` input, applied in order.
+
+  EXTRA_OPS_FILES:
+  # - Optional newline-separated list of ops files relative to the root of the
+  #   `extra-ops-files` input, applied after OPS_FILES.
+
+  SMOKE_TESTS_INSTANCE: cc-worker/first
+  # - Instance the `smoke_tests` errand is run on.
+
+  DEPLOYMENT_NAME: cf

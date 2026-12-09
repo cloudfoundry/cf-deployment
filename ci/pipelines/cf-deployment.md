@@ -12,6 +12,7 @@ This pipeline validates changes to cf-deployment and automates the creation of a
 * `upgrade-trelawney`: tests an upgrade from the latest release with an external db
 * `experimental-hermione`: tests experimental ops files and upgrades from the latest release
 * `lite-snitch`: tests a fresh installation on a dynamically provisioned bosh-lite director
+  * `docker-cpi-deploy-and-smoke-tests`: replacement for the bosh-lite jobs; starts a throw-away Director with the Docker CPI inside the task container, deploys cf-deployment and runs the smoke tests
 * `windows`: tests windows functionality on a fresh install with windows diego cells using the windows suites from cf-acceptance-tests
 * `ship-it`: jobs for use in the manual release process of cf-deployment
 

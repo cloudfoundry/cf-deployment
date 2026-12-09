@@ -97,6 +97,7 @@ groups:
   - lite-smoke-tests
   - lite-recreate-director
   - lite-release-pool-manual
+  - docker-cpi-deploy-and-smoke-tests
   - bless-manifest
 - name: windows-cedric
   jobs:
@@ -336,6 +337,13 @@ resources:
   icon: github
   source:
     uri: https://github.com/cloudfoundry/bosh-deployment.git
+
+- name: docker-cpi-image
+  type: registry-image
+  icon: docker
+  source:
+    repository: ghcr.io/cloudfoundry/bosh/docker-cpi
+    tag: main
 
 - name: cf-deployment-version
   type: semver
@@ -1666,6 +1674,44 @@ jobs:
         RUNTIME_CONFIG_NAME: dns
     - put: lite-pool
       params: {release: lite-pool}
+
+- name: docker-cpi-deploy-and-smoke-tests
+  # Replacement for lite-acquire-pool, lite-deploy, lite-smoke-tests and
+  # lite-recreate-director: the Director is started with the Docker CPI inside the
+  # task container and thrown away afterwards, so no pool, bbl state or
+  # long-lived infrastructure is needed.
+  public: true
+  serial: true
+  plan:
+  - in_parallel:
+    - get: cf-deployment-develop
+      trigger: true
+      passed:
+      - unit-test-ops-files
+      - lint-cf-deployment-manifest
+      - unit-test-golang-tests
+      - unit-test-update-releases-coverage
+    - get: relint-envs
+    - get: docker-cpi-image
+  - task: deploy-cf-and-run-smoke-tests
+    file: cf-deployment-develop/ci/tasks/docker-cpi-deploy-and-smoke/task.yml
+    image: docker-cpi-image
+    privileged: true
+    timeout: 4h
+    input_mapping:
+      cf-deployment: cf-deployment-develop
+      extra-ops-files: relint-envs
+    params:
+      SYSTEM_DOMAIN: 10.245.0.34.sslip.io
+      OPS_FILES: |
+        operations/use-compiled-releases.yml
+        operations/scale-to-one-az.yml
+        operations/docker-cpi.yml
+        operations/use-internal-lookup-for-route-services.yml
+        operations/experimental/colocate-smoke-tests-on-cc-worker.yml
+      EXTRA_OPS_FILES: |
+        environments/test/snitch/use-default-route-registrar-timeout-for-api.yml
+        environments/test/snitch/use-debug-level-logging.yml
 
 - name: windows-acquire-pool
   public: true
