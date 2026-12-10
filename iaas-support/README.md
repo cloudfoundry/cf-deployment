@@ -22,6 +22,7 @@ with `bosh update-cloud-config <iaas>/cloud-config.yml -l <iaas>/cloud-config-va
 See the READMEs for each IaaS:
 
 - [bosh-lite](bosh-lite/README.md)
+- [docker-cpi](docker-cpi/README.md)
 - [openstack](openstack/README.md)
 - [vsphere](vsphere/README.md)
 - [softlayer](softlayer/README.md)
