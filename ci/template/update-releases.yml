@@ -457,6 +457,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        #@ if r.name in ["capi", "cf-networking", "credhub", "diego", "log-cache", "loggregator", "loggregator-agent", "routing", "uaa"]:
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: #@ r.name + "-release"
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: #@ r.name
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: "#kubernetes"
+                icon_emoji: ":warning:"
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: "Release Integration"
+        #@ end
         - put: cf-deployment-develop
           params:
             rebase: true
