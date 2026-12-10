@@ -12,6 +12,7 @@ ROUTER_IP="10.245.0.34"
 
 root_dir="${PWD}"
 cf_deployment_dir="${root_dir}/cf-deployment"
+docker_cpi_dir="${root_dir}/cf-deployment-docker-cpi"
 
 # --- 1. Director -------------------------------------------------------------
 # shellcheck disable=SC1091
@@ -40,7 +41,7 @@ trap on_exit EXIT
 # --- 2. Cloud config ---------------------------------------------------------
 # Replaces the minimal cloud config that start-bosh uploaded.
 bosh -n update-cloud-config \
-  "${cf_deployment_dir}/iaas-support/docker-cpi/cloud-config.yml" \
+  "${docker_cpi_dir}/iaas-support/docker-cpi/cloud-config.yml" \
   -v network="${DOCKER_NETWORK_NAME}"
 
 # --- 2b. DNS runtime config --------------------------------------------------
@@ -64,13 +65,8 @@ bosh -n upload-stemcell "https://bosh.io/d/stemcells/${stemcell_name}?v=${stemce
 ops_args=()
 while IFS= read -r file; do
   [[ -z "${file// }" ]] && continue
-  ops_args+=(-o "${cf_deployment_dir}/${file}")
+  ops_args+=(-o "${root_dir}/${file}")
 done <<< "${OPS_FILES}"
-
-while IFS= read -r file; do
-  [[ -z "${file// }" ]] && continue
-  ops_args+=(-o "${root_dir}/extra-ops-files/${file}")
-done <<< "${EXTRA_OPS_FILES:-}"
 
 # The Director has CredHub enabled, so ((variables)) are generated there.
 bosh -n -d "${DEPLOYMENT_NAME}" deploy "${cf_deployment_dir}/cf-deployment.yml" \
