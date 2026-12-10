@@ -2,9 +2,11 @@
 # Enables cf-deployment to be deployed on a BOSH Director that uses the Docker
 # CPI (https://github.com/cloudfoundry/bosh-docker-cpi-release).
 #
-# Successor of bosh-lite.yml (Warden CPI): same scaled-down, single VM per
-# instance group layout, but the router lives on the 10.245.0.0/16 Docker
-# network of iaas-support/docker-cpi/cloud-config.yml.
+# Successor of bosh-lite.yml (Warden CPI), but the router lives on the
+# 10.245.0.0/16 Docker network of iaas-support/docker-cpi/cloud-config.yml.
+#
+# Meant to be combined with scale-to-one-az.yml, which sets one instance per
+# instance group in a single AZ; this file does not scale instance groups itself.
 
 - type: replace
   path: /instance_groups/name=router/networks
@@ -68,45 +70,10 @@
         key: "((loggregator_tls_agent.private_key))"
 
 # ----- Scale Down ------
-- type: replace
-  path: /instance_groups/name=nats/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=diego-api/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=uaa/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=scheduler/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=diego-cell/instances
-  value: 1
+# The instance counts and AZs come from scale-to-one-az.yml.
 - type: replace
   path: /instance_groups/name=diego-cell/jobs/name=rep/properties/diego/rep/evacuation_timeout_in_seconds?
   value: 0
-- type: replace
-  path: /instance_groups/name=router/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=tcp-router/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=api/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=cc-worker/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=doppler/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=log-api/instances
-  value: 1
-- type: replace
-  path: /instance_groups/name=credhub/instances
-  value: 1
 
 # ----- Change VM type "medium" to "small" ------
 - type: replace
