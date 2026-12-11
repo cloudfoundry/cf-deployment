@@ -1758,6 +1758,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: capi-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: capi
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -2043,6 +2087,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: cf-networking-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: cf-networking
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -3183,6 +3271,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: diego-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: diego
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -3753,6 +3885,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: log-cache-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: log-cache
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -4038,6 +4214,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: loggregator-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: loggregator
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -4323,6 +4543,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: loggregator-agent-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: loggregator-agent
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -5178,6 +5442,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: routing-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: routing
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -6033,6 +6341,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: uaa-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: uaa
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -6318,6 +6670,50 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-chart
+            timeout: 2m
+            input_mapping:
+              release: credhub-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: alpine/helm
+                  tag: 3.19.0
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-chart-check
+              params:
+                CHART_NAME: credhub
+              run:
+                path: /bin/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  chart="oci://ghcr.io/cloudfoundry/helm/${CHART_NAME}"
+                  if helm show chart "${chart}" --version "${version}" > /dev/null; then
+                    echo "Kubernetes Helm chart available: ${chart}:${version}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes Helm chart not yet available: %s:%s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${chart}" "${version}" > k8s-chart-check/message.txt
+                  cat k8s-chart-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-chart-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
