@@ -2,6 +2,7 @@
 groups:
 - name: cf-deployment
   jobs:
+  - daily-gate
   - unit-test-ops-files
   - unit-test-golang-tests
   - unit-test-update-releases-coverage
@@ -259,7 +260,9 @@ resources:
     branch: main
     uri: https://github.com/cloudfoundry/bosh-bootloader
 
-- name: cf-deployment-develop
+# The real develop branch. Only read by daily-gate and written to by ship-it-*
+# (version bump merge-back).
+- name: cf-deployment-develop-raw
   type: git
   icon: github
   source:
@@ -273,6 +276,16 @@ resources:
     - PULL_REQUEST_TEMPLATE.md
     - ci/**
     - texts/**
+
+# Pointer branch advanced by daily-gate at most once per working day, and only
+# if develop has new (non-ignored) commits. All validation jobs run on this.
+- name: cf-deployment-develop
+  type: git
+  icon: github
+  source:
+    branch: develop-validated
+    uri: git@github.com:cloudfoundry/cf-deployment.git
+    private_key: ((ard_wg_gitbot_ssh_key.private_key))
 
 - name: cf-deployment-release-candidate
   type: git
@@ -370,13 +383,24 @@ resources:
     env_name: trelawney
 
 jobs:
+- name: daily-gate
+  public: true
+  serial: true
+  plan:
+  - get: daily
+    trigger: true
+  - get: cf-deployment-develop-raw
+  - put: cf-deployment-develop
+    params:
+      repository: cf-deployment-develop-raw
+      force: true
+
 - name: unit-test-ops-files
   serial: true
   public: true
   plan:
-  - get: daily
-    trigger: true
   - get: cf-deployment-develop
+    trigger: true
   - task: unit-test-ops-files
     config:
       platform: linux
@@ -416,9 +440,8 @@ jobs:
   serial: true
   public: true
   plan:
-  - get: daily
-    trigger: true
   - get: cf-deployment-develop
+    trigger: true
   - task: unit-test-golang-ops-files
     config:
       platform: linux
@@ -441,9 +464,8 @@ jobs:
   serial: true
   public: true
   plan:
-  - get: daily
-    trigger: true
   - get: cf-deployment-develop
+    trigger: true
   - get: runtime-ci
   - task: unit-test-update-releases-coverage
     config:
@@ -463,9 +485,8 @@ jobs:
   serial: false
   public: true
   plan:
-  - get: daily
-    trigger: true
   - get: cf-deployment-develop
+    trigger: true
   - task: lint-manifest
     config:
       platform: linux
@@ -2185,7 +2206,7 @@ jobs:
     - get: cf-deployment-version
       params: {bump: patch}
     - get: cf-deployment-main
-    - get: cf-deployment-develop
+    - get: cf-deployment-develop-raw
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
   - &ensure-main-is-fast-forwardable
@@ -2222,7 +2243,7 @@ jobs:
       repository: cf-deployment-rc-with-updated-version
       tag: cf-deployment-version/version
       tag_prefix: v
-  - put: cf-deployment-develop
+  - put: cf-deployment-develop-raw
     params:
       repository: cf-deployment-rc-with-updated-version
       merge: true
@@ -2237,7 +2258,7 @@ jobs:
     - get: cf-deployment-version
       params: {bump: minor}
     - get: cf-deployment-main
-    - get: cf-deployment-develop
+    - get: cf-deployment-develop-raw
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
   - *ensure-main-is-fast-forwardable
@@ -2250,7 +2271,7 @@ jobs:
       repository: cf-deployment-rc-with-updated-version
       tag: cf-deployment-version/version
       tag_prefix: v
-  - put: cf-deployment-develop
+  - put: cf-deployment-develop-raw
     params:
       repository: cf-deployment-rc-with-updated-version
       merge: true
@@ -2265,7 +2286,7 @@ jobs:
     - get: cf-deployment-version
       params: {bump: major}
     - get: cf-deployment-main
-    - get: cf-deployment-develop
+    - get: cf-deployment-develop-raw
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
   - *ensure-main-is-fast-forwardable
@@ -2278,7 +2299,7 @@ jobs:
       repository: cf-deployment-rc-with-updated-version
       tag: cf-deployment-version/version
       tag_prefix: v
-  - put: cf-deployment-develop
+  - put: cf-deployment-develop-raw
     params:
       repository: cf-deployment-rc-with-updated-version
       merge: true
