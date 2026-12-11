@@ -15,11 +15,6 @@ enable-cc-rate-limiting.yml:
   - cc_rate_limiter_general_limit=blah
   - cc_rate_limiter_admin_limit=something
   - cc_rate_limiter_unauthenticated_limit=something
-enable-cc-v2-rate-limiting.yml:
-  vars:
-  - cc_v2_rate_limiter_general_limit=blah
-  - cc_v2_rate_limiter_admin_limit=something
-  - cc_v2_rate_limiter_reset_interval_in_minutes=else
 enable-cc-worker-metrics.yml: {}
 enable-scheduler-metrics.yml: {}
 enable-cpu-throttling.yml: {}
@@ -33,7 +28,6 @@ enable-nfs-ldap.yml:
 enable-nfs-volume-service.yml: {}
 enable-privileged-container-support.yml: {}
 enable-smb-volume-service.yml: {}
-enable-v2-api.yml: {}
 openstack.yml: {}
 override-app-domains.yml:
   varsfiles:
