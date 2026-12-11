@@ -457,7 +457,7 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
-        #@ if r.name in ["capi", "cf-networking", "credhub", "diego", "log-cache", "loggregator", "loggregator-agent", "routing", "uaa"]:
+        #@ if hasattr(r, "k8s") and r.k8s:
         - try:
             task: check-k8s-chart
             timeout: 2m
