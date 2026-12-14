@@ -1,0 +1,73 @@
+## Standalone pipeline for trying out the Docker CPI as replacement for the
+## deprecated bosh-lite (Warden CPI) validation. It is deliberately separate
+## from the productive cf-deployment pipeline, does not gate anything and holds
+## no pool locks or infrastructure: the Director is started inside the task
+## container and thrown away afterward.
+##
+## Set it with:
+##
+##   fly -t ard set-pipeline -p docker-cpi-test -c ci/pipelines/docker-cpi-test.yml
+##
+## Two cf-deployment resources are used: `cf-deployment` follows release-candidate
+## (manifest and standard ops files) and `cf-deployment-docker-cpi` follows the
+## feature branch that holds the Docker CPI files. When those are merged and
+## promoted to release-candidate, the second resource can go away.
+##
+## Deploy and smoke tests are deliberately one task: the Director only exists
+## inside the task container, so a downstream job using the run-errand task
+## (which needs bbl-state or toolsmiths-env) could not reach it.
+##
+## Once it is stable, the job moves into cf-deployment.yml and replaces
+## lite-acquire-pool, lite-deploy, lite-smoke-tests and lite-recreate-director.
+---
+resources:
+- name: cf-deployment
+  type: git
+  icon: github
+  source:
+    uri: git@github.com:cloudfoundry/cf-deployment.git
+    branch: release-candidate
+    private_key: ((ard_wg_gitbot_ssh_key.private_key))
+
+# Feature branch with the Docker CPI files: the task, operations/docker-cpi.yml
+# and the cloud config. Not on release-candidate yet.
+- name: cf-deployment-docker-cpi
+  type: git
+  icon: github
+  source:
+    uri: git@github.com:cloudfoundry/cf-deployment.git
+    branch: docker_cpi
+    private_key: ((ard_wg_gitbot_ssh_key.private_key))
+
+- name: docker-cpi-image
+  type: registry-image
+  icon: docker
+  source:
+    repository: ghcr.io/cloudfoundry/bosh/docker-cpi
+    tag: main
+
+jobs:
+- name: docker-cpi-deploy-and-smoke-tests
+  public: true
+  serial: true
+  plan:
+  - in_parallel:
+    - get: cf-deployment
+      trigger: true
+    - get: cf-deployment-docker-cpi
+      trigger: true
+    - get: docker-cpi-image
+      trigger: true
+  - task: deploy-cf-and-run-smoke-tests
+    file: cf-deployment-docker-cpi/ci/tasks/docker-cpi-deploy-and-smoke/task.yml
+    image: docker-cpi-image
+    privileged: true
+    timeout: 4h
+    params:
+      SYSTEM_DOMAIN: 10.245.0.34.sslip.io
+      OPS_FILES: |
+        cf-deployment/operations/use-compiled-releases.yml
+        cf-deployment/operations/scale-to-one-az.yml
+        cf-deployment-docker-cpi/operations/docker-cpi.yml
+        cf-deployment/operations/use-internal-lookup-for-route-services.yml
+        cf-deployment/operations/experimental/colocate-smoke-tests-on-cc-worker.yml

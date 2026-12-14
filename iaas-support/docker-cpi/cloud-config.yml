@@ -1,0 +1,76 @@
+# Cloud config for deploying cf-deployment to a BOSH Director that uses the
+# Docker CPI (see https://github.com/cloudfoundry/bosh-docker-cpi-release),
+# e.g. the Director started by `start-bosh` from the
+# ghcr.io/cloudfoundry/bosh/docker-cpi image.
+#
+# It replaces the cloud config that `start-bosh` uploads and expects the
+# network layout of that image: a Docker network with the CIDR 10.245.0.0/16
+# and the gateway 10.245.0.1. Apply it with
+#
+#   bosh update-cloud-config iaas-support/docker-cpi/cloud-config.yml -v network=director_network
+#
+# `network` is the name of the Docker network the VMs (containers) attach to.
+azs:
+- name: z1
+- name: z2
+- name: z3
+
+compilation:
+  az: z1
+  network: default
+  reuse_compilation_vms: true
+  vm_type: minimal
+  workers: 4
+
+disk_types:
+- name: 1GB
+  disk_size: 1024
+- name: 5GB
+  disk_size: 5120
+- name: 10GB
+  disk_size: 10240
+- name: 100GB
+  disk_size: 100240
+# Note: the "default" disk type is not used in cf-deployment.
+# It is included for compatibility with the bosh-deployment cloud-config.
+- name: default
+  disk_size: 1024
+
+networks:
+- name: default
+  type: manual
+  subnets:
+  - azs: [z1, z2, z3]
+    range: 10.245.0.0/16
+    gateway: 10.245.0.1
+    # Docker's embedded DNS resolver, which forwards to the Docker host's own
+    # resolvers. Works on networks that block public resolvers like 8.8.8.8.
+    dns: [127.0.0.11]
+    # 10.245.0.3 is the Director.
+    reserved: [10.245.0.2-10.245.0.10]
+    # 10.245.0.34 is the router's static IP (see operations/docker-cpi.yml).
+    static: [10.245.0.11-10.245.0.64]
+    cloud_properties:
+      name: ((network))
+
+# The Docker CPI has no ephemeral disk sizing; the extensions only need to exist.
+vm_extensions:
+- name: 5GB_ephemeral_disk
+- name: 10GB_ephemeral_disk
+- name: 50GB_ephemeral_disk
+- name: 100GB_ephemeral_disk
+- name: 500GB_ephemeral_disk
+- name: 1TB_ephemeral_disk
+# All VMs sit on the same Docker network, so no ports have to be published to
+# the Docker host.
+- name: ssh-proxy-and-router-lb
+- name: cf-tcp-router-network-properties
+
+vm_types:
+- name: minimal
+- name: small
+- name: small-highmem
+- name: medium
+# Note: the "default" vm type is not used in cf-deployment.
+# It is included for compatibility with the bosh-deployment cloud-config.
+- name: default
