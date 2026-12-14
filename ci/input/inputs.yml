@@ -7,8 +7,10 @@ baseReleases:
   repository: cloudfoundry/bpm-release
 - name: capi
   repository: cloudfoundry/capi-release
+  k8s: true
 - name: cf-networking
   repository: cloudfoundry/cf-networking-release
+  k8s: true
 - name: cf-smoke-tests
   repository: cloudfoundry/cf-smoke-tests-release
 - name: cflinuxfs4
@@ -17,28 +19,35 @@ baseReleases:
   repository: cloudfoundry/cflinuxfs5-release
 - name: diego
   repository: cloudfoundry/diego-release
+  k8s: true
 - name: garden-runc
   repository: cloudfoundry/garden-runc-release
 - name: log-cache
   repository: cloudfoundry/log-cache-release
+  k8s: true
 - name: loggregator
   repository: cloudfoundry/loggregator-release
+  k8s: true
 - name: loggregator-agent
   repository: cloudfoundry/loggregator-agent-release
+  k8s: true
 - name: nats
   repository: cloudfoundry/nats-release
 - name: pxc
   repository: cloudfoundry/pxc-release
 - name: routing
   repository: cloudfoundry/routing-release
+  k8s: true
 - name: silk
   repository: cloudfoundry/silk-release
 - name: statsd-injector
   repository: cloudfoundry/statsd-injector-release
 - name: uaa
   repository: cloudfoundry/uaa-release
+  k8s: true
 - name: credhub
   repository: pivotal-cf/credhub-release
+  k8s: true
 - name: cf-cli
   repository: bosh-packages/cf-cli-release
 
