@@ -12,6 +12,7 @@ groups:
   - fresh-deploy
   - fresh-smoke-tests
   - fresh-cats
+  - fresh-drats
   - fresh-delete-deployment
   - upgrade-acquire-pool
   - upgrade-deploy
@@ -27,10 +28,6 @@ groups:
   - lite-deploy
   - lite-smoke-tests
   - lite-recreate-director
-  - bbr-acquire-pool
-  - bbr-deploy
-  - bbr-run-drats
-  - bbr-delete-deployment
   - windows-acquire-pool
   - windows-deploy
   - windows-smoke-tests
@@ -59,6 +56,7 @@ groups:
   - fresh-deploy
   - fresh-smoke-tests
   - fresh-cats
+  - fresh-drats
   - fresh-delete-deployment
   - bless-manifest
 - name: upgrade-trelawney
@@ -99,18 +97,6 @@ groups:
   - lite-smoke-tests
   - lite-recreate-director
   - lite-release-pool-manual
-  - bless-manifest
-- name: bbr
-  jobs:
-  - unit-test-ops-files
-  - unit-test-golang-tests
-  - unit-test-update-releases-coverage
-  - lint-cf-deployment-manifest
-  - bbr-acquire-pool
-  - bbr-deploy
-  - bbr-run-drats
-  - bbr-delete-deployment
-  - bbr-release-pool-manual
   - bless-manifest
 - name: windows-cedric
   jobs:
@@ -204,15 +190,6 @@ resources:
     pool: cf-deployment/lite
     private_key: ((ard_wg_gitbot_ssh_key.private_key))
 
-- name: bbr-pool
-  type: pool
-  icon: pool
-  source:
-    uri: git@github.com:cloudfoundry/relint-ci-pools
-    branch: main
-    pool: bbr
-    private_key: ((ard_wg_gitbot_ssh_key.private_key))
-
 - name: windows-pool
   type: pool
   icon: pool
@@ -260,6 +237,7 @@ resources:
     start: "9:00 AM"
     stop: "9:30 AM"
     location: Europe/Berlin
+    days: [Monday, Tuesday, Wednesday, Thursday, Friday]
 
 - name: cf-deployment-concourse-tasks
   type: git
@@ -357,7 +335,6 @@ resources:
   type: git
   icon: github
   source:
-    branch: master
     uri: https://github.com/cloudfoundry/bosh-deployment.git
 
 - name: cf-deployment-version
@@ -578,6 +555,7 @@ jobs:
         environments/test/luna/use-operator-provided-router-tls-certificate.yml
         environments/test/luna/change-deployment-name-for-nfs-test-server.yml
   - task: bosh-deploy-cf
+    attempts: 2
     file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
     input_mapping:
       bbl-state: relint-envs
@@ -610,6 +588,10 @@ jobs:
         operations/enable-nfs-volume-service.yml
         operations/test/enable-nfs-test-server.yml
         operations/change-deployment-name-for-nfs-test-server.yml
+        operations/enable-smb-volume-service.yml
+        operations/backup-and-restore/enable-backup-restore.yml
+        operations/backup-and-restore/enable-restore-nfs-broker.yml
+        operations/backup-and-restore/enable-restore-smb-broker.yml
       VARS_FILES: |
         environments/test/luna/deployment-name.yml
         environments/test/luna/network-name.yml
@@ -672,14 +654,23 @@ jobs:
           diego_cnb
           diego_docker
           task_creation
-    - task: run-nfs-broker-push-errand
-      file: cf-deployment-concourse-tasks/run-errand/task.yml
-      input_mapping:
-        bbl-state: relint-envs
-      params:
-        BBL_STATE_DIR: environments/test/luna/bbl-state
-        DEPLOYMENT_NAME: luna-cf
-        ERRAND_NAME: nfs-broker-push
+    - do:
+      - task: run-nfs-broker-push-errand
+        file: cf-deployment-concourse-tasks/run-errand/task.yml
+        input_mapping:
+          bbl-state: relint-envs
+        params:
+          BBL_STATE_DIR: environments/test/luna/bbl-state
+          DEPLOYMENT_NAME: luna-cf
+          ERRAND_NAME: nfs-broker-push
+      - task: run-smb-broker-push-errand
+        file: cf-deployment-concourse-tasks/run-errand/task.yml
+        input_mapping:
+          bbl-state: relint-envs
+        params:
+          BBL_STATE_DIR: environments/test/luna/bbl-state
+          DEPLOYMENT_NAME: luna-cf
+          ERRAND_NAME: smb-broker-push
 
 - name: fresh-smoke-tests
   public: true
@@ -740,6 +731,40 @@ jobs:
         SKIP_REGEXP: "shows logs and metrics"
         NODES: 12
 
+- name: fresh-drats
+  public: true
+  serial_groups: [ fresh-cats, fresh-smokes ]
+  plan:
+  - get: fresh-pool
+    trigger: true
+    passed:
+    - fresh-cats
+    - fresh-smoke-tests
+  - in_parallel:
+    - get: cf-deployment-develop
+      passed:
+      - fresh-cats
+      - fresh-smoke-tests
+    - get: bbr-github-release
+    - get: relint-envs
+    - get: cf-deployment-concourse-tasks
+    - get: disaster-recovery-acceptance-tests
+    - get: runtime-ci
+  - task: generate-drats-config
+    file: runtime-ci/tasks/generate-drats-config/task.yml
+    input_mapping:
+      bbl-state: relint-envs
+    params:
+      BBL_STATE_DIR: environments/test/luna/bbl-state
+      DEPLOYMENT_NAME: luna-cf
+      SYSTEM_DOMAIN: cf.luna.env.wg-ard.ci.cloudfoundry.org
+  - task: run-drats
+    privileged: true
+    file: disaster-recovery-acceptance-tests/ci/tasks/drats-with-integration-config/task.yml
+    input_mapping:
+      bbr-binary-release: bbr-github-release
+      drats-integration-config: drats-config
+
 - name: fresh-delete-deployment
   serial: true
   public: true
@@ -749,8 +774,7 @@ jobs:
     - get: fresh-pool
       trigger: true
       passed:
-      - fresh-cats
-      - fresh-smoke-tests
+      - fresh-drats
     - in_parallel:
       - get: cf-deployment-concourse-tasks
       - get: relint-envs
@@ -887,6 +911,7 @@ jobs:
         operations/add-persistent-isolation-segment-diego-cell.yml
         operations/scale-log-api-to-4.yml
         operations/use-internal-lookup-for-route-services.yml
+        operations/test/increase-router-drain-wait.yml
       VARS_FILES: |
         environments/test/trelawney/external-db-vars.yml
         environments/test/trelawney/external-db-host-vars.yml
@@ -943,6 +968,7 @@ jobs:
         operations/scale-log-api-to-4.yml
         operations/use-internal-lookup-for-route-services.yml
         operations/test/speed-up-dynamic-asgs.yml
+        operations/test/increase-router-drain-wait.yml
       VARS_FILES: |
         environments/test/trelawney/external-db-vars.yml
         environments/test/trelawney/external-db-host-vars.yml
@@ -1068,6 +1094,39 @@ jobs:
       bbl-state: relint-envs
     params:
       BBL_STATE_DIR: environments/test/trelawney/bbl-state
+  - in_parallel:
+    - task: empty-packages-bucket
+      file: runtime-ci/tasks/empty-gcs-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        GCP_SERVICE_ACCOUNT_JSON: ((trelawney_gcp_service_account_json))
+        VARS_FILE: environments/test/trelawney/gcs-vars.yml
+        BUCKET_KEY: app_package_directory_key
+    - task: empty-buildpacks-bucket
+      file: runtime-ci/tasks/empty-gcs-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        GCP_SERVICE_ACCOUNT_JSON: ((trelawney_gcp_service_account_json))
+        VARS_FILE: environments/test/trelawney/gcs-vars.yml
+        BUCKET_KEY: buildpack_directory_key
+    - task: empty-droplets-bucket
+      file: runtime-ci/tasks/empty-gcs-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        GCP_SERVICE_ACCOUNT_JSON: ((trelawney_gcp_service_account_json))
+        VARS_FILE: environments/test/trelawney/gcs-vars.yml
+        BUCKET_KEY: droplet_directory_key
+    - task: empty-resources-bucket
+      file: runtime-ci/tasks/empty-gcs-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        GCP_SERVICE_ACCOUNT_JSON: ((trelawney_gcp_service_account_json))
+        VARS_FILE: environments/test/trelawney/gcs-vars.yml
+        BUCKET_KEY: resource_directory_key
   - task: generate-external-db-vars-file
     file: runtime-ci/tasks/generate-external-db-vars-file/task.yml
     input_mapping:
@@ -1165,6 +1224,7 @@ jobs:
         operations/use-s3-blobstore.yml
         operations/scale-database-cluster.yml
         operations/stop-skipping-tls-validation.yml
+        operations/enable-identity-aware-routing.yml
         operations/use-operator-provided-router-tls-certificates.yml
         operations/experimental/colocate-smoke-tests-on-cc-worker.yml
         operations/experimental/enable-oci-phase-1.yml
@@ -1221,6 +1281,7 @@ jobs:
         operations/use-s3-blobstore.yml
         operations/scale-database-cluster.yml
         operations/stop-skipping-tls-validation.yml
+        operations/enable-identity-aware-routing.yml
         operations/use-operator-provided-router-tls-certificates.yml
         operations/experimental/colocate-smoke-tests-on-cc-worker.yml
         operations/experimental/enable-oci-phase-1.yml
@@ -1250,6 +1311,15 @@ jobs:
         INSTANCE_GROUP_NAME: uaa
         SYSTEM_DOMAIN: cf.hermione.env.wg-ard.ci.cloudfoundry.org
         SECURITY_GROUP_NAME: uaa
+    - task: open-asgs-for-router
+      file: cf-deployment-concourse-tasks/open-asgs-for-bosh-instance-group/task.yml
+      input_mapping:
+        bbl-state: relint-envs
+      params:
+        BBL_STATE_DIR: environments/test/hermione/bbl-state
+        INSTANCE_GROUP_NAME: router
+        SYSTEM_DOMAIN: cf.hermione.env.wg-ard.ci.cloudfoundry.org
+        SECURITY_GROUP_NAME: identity-aware-routing-router
     - task: set-feature-flags
       file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
       input_mapping:
@@ -1261,6 +1331,33 @@ jobs:
           diego_docker
           task_creation
           service_instance_sharing
+    - task: create-identity-aware-domain
+      input_mapping:
+        bbl-state: relint-envs
+      config:
+        platform: linux
+        image_resource:
+          type: registry-image
+          source:
+            repository: cloudfoundry/cf-deployment-concourse-tasks
+        inputs:
+          - name: bbl-state
+          - name: cf-deployment-concourse-tasks
+        params:
+          BBL_STATE_DIR: environments/test/hermione/bbl-state
+          SYSTEM_DOMAIN: cf.hermione.env.wg-ard.ci.cloudfoundry.org
+        run:
+          path: bash
+          args:
+            - -euc
+            - |
+              source cf-deployment-concourse-tasks/shared-functions
+              setup_bosh_env_vars
+              setup_password_from_credhub cf_admin_password
+              cf api "api.${SYSTEM_DOMAIN}"
+              set +x; cf auth admin "${cf_admin_password}"; set -x
+              cf create-shared-domain apps.identity --enforce-route-policies --scope org || true
+
 
 - name: experimental-ops-files
   public: true
@@ -1349,6 +1446,7 @@ jobs:
   - in_parallel:
     - get: cf-deployment-concourse-tasks
     - get: relint-envs
+    - get: runtime-ci
   - task: delete-deployment-cf
     file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
     input_mapping:
@@ -1362,6 +1460,35 @@ jobs:
       bbl-state: relint-envs
     params:
       BBL_STATE_DIR: environments/test/hermione/bbl-state
+  - in_parallel:
+    - task: empty-packages-bucket
+      file: runtime-ci/tasks/empty-s3-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        VARS_FILE: environments/test/hermione/bbl-state/vars/director-vars-file.yml
+        BUCKET_KEY: app_package_directory_key
+    - task: empty-buildpacks-bucket
+      file: runtime-ci/tasks/empty-s3-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        VARS_FILE: environments/test/hermione/bbl-state/vars/director-vars-file.yml
+        BUCKET_KEY: buildpack_directory_key
+    - task: empty-droplets-bucket
+      file: runtime-ci/tasks/empty-s3-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        VARS_FILE: environments/test/hermione/bbl-state/vars/director-vars-file.yml
+        BUCKET_KEY: droplet_directory_key
+    - task: empty-resources-bucket
+      file: runtime-ci/tasks/empty-s3-bucket/task.yml
+      input_mapping:
+        vars-file: relint-envs
+      params:
+        VARS_FILE: environments/test/hermione/bbl-state/vars/director-vars-file.yml
+        BUCKET_KEY: resource_directory_key
   - put: experimental-pool
     params: {release: experimental-pool}
 
@@ -1424,6 +1551,7 @@ jobs:
           environments/test/snitch/use-default-route-registrar-timeout-for-api.yml
           environments/test/snitch/use-debug-level-logging.yml
     - task: bosh-deploy-cf
+      attempts: 2
       file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
       input_mapping:
         bbl-state: relint-envs
@@ -1538,174 +1666,6 @@ jobs:
         RUNTIME_CONFIG_NAME: dns
     - put: lite-pool
       params: {release: lite-pool}
-
-- name: bbr-acquire-pool
-  public: true
-  serial: true
-  plan:
-  - in_parallel:
-    - get: cf-deployment-develop
-      trigger: true
-      passed:
-      - unit-test-ops-files
-      - lint-cf-deployment-manifest
-      - unit-test-golang-tests
-      - unit-test-update-releases-coverage
-    - put: bbr-pool
-      params: {acquire: true}
-    timeout: 4h
-
-- name: bbr-release-pool-manual
-  public: true
-  plan:
-  - get: bbr-pool
-  ensure:
-    try:
-      put: bbr-pool
-      params: {release: bbr-pool}
-
-- name: bbr-deploy
-  public: true
-  serial_groups: [ bbr-drats ]
-  plan:
-  - get: bbr-pool
-    trigger: true
-    passed: [ bbr-acquire-pool ]
-  - in_parallel:
-    - get: cf-deployment-develop
-      passed: [bbr-acquire-pool]
-    - get: cf-deployment-concourse-tasks
-    - get: runtime-ci
-    - get: relint-envs
-  - task: guarantee-no-existing-cf-deployment
-    file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-    input_mapping:
-      bbl-state: relint-envs
-    params:
-      BBL_STATE_DIR: environments/test/bbr/bbl-state
-      IGNORE_ERRORS: true
-  - task: bosh-deploy-cf
-    file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
-    input_mapping:
-      bbl-state: relint-envs
-      cf-deployment: cf-deployment-develop
-      ops-files: cf-deployment-develop
-      vars-files: relint-envs
-    params:
-      BBL_STATE_DIR: environments/test/bbr/bbl-state
-      SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
-      OPS_FILES: |
-        operations/use-compiled-releases.yml
-        operations/backup-and-restore/enable-backup-restore.yml
-        operations/enable-nfs-volume-service.yml
-        operations/backup-and-restore/enable-restore-nfs-broker.yml
-        operations/enable-smb-volume-service.yml
-        operations/backup-and-restore/enable-restore-smb-broker.yml
-      REGENERATE_CREDENTIALS: true
-  - in_parallel:
-    - task: enable-docker
-      attempts: 2
-      file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
-      input_mapping:
-        bbl-state: relint-envs
-      params:
-        BBL_STATE_DIR: environments/test/bbr/bbl-state
-        SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
-        ENABLED_FEATURE_FLAGS: |
-          diego_docker
-    - task: open-asgs-for-credhub
-      file: cf-deployment-concourse-tasks/open-asgs-for-bosh-instance-group/task.yml
-      input_mapping:
-        bbl-state: relint-envs
-      params:
-        BBL_STATE_DIR: environments/test/bbr/bbl-state
-        INSTANCE_GROUP_NAME: credhub
-        SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
-        SECURITY_GROUP_NAME: credhub
-    - task: open-asgs-for-uaa
-      file: cf-deployment-concourse-tasks/open-asgs-for-bosh-instance-group/task.yml
-      input_mapping:
-        bbl-state: relint-envs
-      params:
-        BBL_STATE_DIR: environments/test/bbr/bbl-state
-        INSTANCE_GROUP_NAME: uaa
-        SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
-        SECURITY_GROUP_NAME: uaa
-    - do:
-      - task: run-nfs-broker-push-errand
-        file: cf-deployment-concourse-tasks/run-errand/task.yml
-        input_mapping:
-          bbl-state: relint-envs
-        params:
-          BBL_STATE_DIR: environments/test/bbr/bbl-state
-          ERRAND_NAME: nfs-broker-push
-      - task: run-smb-broker-push-errand
-        file: cf-deployment-concourse-tasks/run-errand/task.yml
-        input_mapping:
-          bbl-state: relint-envs
-        params:
-          BBL_STATE_DIR: environments/test/bbr/bbl-state
-          ERRAND_NAME: smb-broker-push
-    - task: run-bosh-cleanup
-      file: cf-deployment-concourse-tasks/bosh-cleanup/task.yml
-      input_mapping:
-        bbl-state: relint-envs
-      params:
-        BBL_STATE_DIR: environments/test/bbr/bbl-state
-
-- name: bbr-run-drats
-  public: true
-  serial_groups: [ bbr-drats ]
-  plan:
-  - get: bbr-pool
-    trigger: true
-    passed: [ bbr-deploy ]
-  - in_parallel:
-    - get: cf-deployment-develop
-      passed: [ bbr-deploy ]
-    - get: bbr-github-release
-    - get: relint-envs
-    - get: cf-deployment-concourse-tasks
-    - get: disaster-recovery-acceptance-tests
-    - get: runtime-ci
-  - task: generate-drats-config
-    file: runtime-ci/tasks/generate-drats-config/task.yml
-    input_mapping:
-      bbl-state: relint-envs
-    params:
-      BBL_STATE_DIR: environments/test/bbr/bbl-state
-      SYSTEM_DOMAIN: cf.baba-yaga.env.wg-ard.ci.cloudfoundry.org
-  - task: run-drats
-    privileged: true
-    file: disaster-recovery-acceptance-tests/ci/tasks/drats-with-integration-config/task.yml
-    input_mapping:
-      bbr-binary-release: bbr-github-release
-      drats-integration-config: drats-config
-
-- name: bbr-delete-deployment
-  public: true
-  plan:
-  - get: bbr-pool
-    passed: [ bbr-run-drats ]
-    trigger: true
-  - in_parallel:
-    - get: cf-deployment-concourse-tasks
-    - get: relint-envs
-  - task: delete-deployment-cf
-    file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-    input_mapping:
-      bbl-state: relint-envs
-    params:
-      BBL_STATE_DIR: environments/test/bbr/bbl-state
-      IGNORE_ERRORS: true
-  - task: run-bosh-cleanup
-    file: cf-deployment-concourse-tasks/bosh-cleanup/task.yml
-    input_mapping:
-      bbl-state: relint-envs
-    params:
-      BBL_STATE_DIR: environments/test/bbr/bbl-state
-  - put: bbr-pool
-    params: {release: bbr-pool}
 
 - name: windows-acquire-pool
   public: true
@@ -2008,9 +1968,11 @@ jobs:
           operations/addons/enable-component-syslog.yml
           operations/addons/add-system-metrics-agent.yml
           operations/use-postgres.yml
+          operations/set-postgres-password-auth-algorithm-scram-sha-256.yml
           operations/stop-skipping-tls-validation.yml
           operations/experimental/enable-tls-cloud-controller-postgres.yml
           operations/use-jammy-stemcell.yml
+          operations/set-cflinuxfs4-default-stack.yml
         VARS_FILES: |
           environments/test/snape/syslog-vars.yml
         REGENERATE_CREDENTIALS: true
@@ -2168,7 +2130,7 @@ jobs:
     file: runtime-ci/tasks/trigger-github-workflow/task.yml
     params:
       GITHUB_TOKEN: ((kind_deployment_github_token))
-      GITHUB_REPO: cloudfoundry/kind-deployment
+      GITHUB_REPO: cloudfoundry/k8s-deployment
       WORKFLOW_FILE: kind-smoke.yaml
       WORKFLOW_REF: main
       WORKFLOW_INPUTS: '{"fresh-validation": "true"}'
@@ -2188,7 +2150,7 @@ jobs:
     file: runtime-ci/tasks/trigger-github-workflow/task.yml
     params:
       GITHUB_TOKEN: ((kind_deployment_github_token))
-      GITHUB_REPO: cloudfoundry/kind-deployment
+      GITHUB_REPO: cloudfoundry/k8s-deployment
       WORKFLOW_FILE: kind-cats.yaml
       WORKFLOW_REF: main
       WORKFLOW_INPUTS: '{"fresh-validation": "true"}'
@@ -2201,13 +2163,11 @@ jobs:
   - get: cf-deployment-develop
     trigger: true
     passed:
-    - fresh-cats
-    - fresh-smoke-tests
+    - fresh-drats
     - experimental-cats
     - experimental-smoke-tests
     - upgrade-cats
     - upgrade-smoke-tests
-    - bbr-run-drats
     - lite-smoke-tests
     - windows-cats
     - windows-smoke-tests
@@ -2228,6 +2188,31 @@ jobs:
     - get: cf-deployment-develop
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
+  - &ensure-main-is-fast-forwardable
+    task: ensure-main-is-fast-forwardable
+    config:
+      platform: linux
+      image_resource:
+        type: docker-image
+        source:
+          repository: cloudfoundry/bosh-cli
+      inputs:
+      - name: cf-deployment-main
+      - name: cf-deployment-release-candidate
+      run:
+        path: /bin/bash
+        args:
+        - -exc
+        - |
+          main_sha="$(git -C cf-deployment-main rev-parse HEAD)"
+          if ! git -C cf-deployment-release-candidate merge-base --is-ancestor "${main_sha}" HEAD; then
+            echo
+            echo "ERROR: the tip of 'main' (${main_sha}) is not yet contained in 'release-candidate'."
+            echo "Pushing to 'main' would be rejected (non-fast-forward)."
+            echo "This can happen if the validation pipeline has not successfully completed since the last release."
+            exit 1
+          fi
+          echo "OK: 'release-candidate' contains the current tip of 'main'; the push to 'main' will fast-forward."
   - task: check-stemcell-versions
     file: runtime-ci/tasks/check-stemcell-versions/task.yml
   - task: update-cf-deployment-manifest-version
@@ -2255,6 +2240,7 @@ jobs:
     - get: cf-deployment-develop
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
+  - *ensure-main-is-fast-forwardable
   - task: check-stemcell-versions
     file: runtime-ci/tasks/check-stemcell-versions/task.yml
   - task: update-cf-deployment-manifest-version
@@ -2282,6 +2268,7 @@ jobs:
     - get: cf-deployment-develop
     - get: cf-deployment-release-candidate
       passed: [bless-manifest]
+  - *ensure-main-is-fast-forwardable
   - task: check-stemcell-versions
     file: runtime-ci/tasks/check-stemcell-versions/task.yml
   - task: update-cf-deployment-manifest-version

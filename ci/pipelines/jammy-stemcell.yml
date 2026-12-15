@@ -44,6 +44,7 @@ jobs:
           BBL_STATE_DIR: environments/test/bellatrix/bbl-state
         task: upload-jammy-stemcell
       - file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
+        attempts: 2
         input_mapping:
           bbl-state: relint-envs
           ops-files: cf-deployment
@@ -203,6 +204,10 @@ resources:
     icon: clock-outline
     source:
       interval: 24h
+      start: "9:00 AM"
+      stop: "9:30 AM"
+      location: Europe/Berlin
+      days: [Monday, Tuesday, Wednesday, Thursday, Friday]
   - icon: dna
     name: jammy-stemcell
     source:

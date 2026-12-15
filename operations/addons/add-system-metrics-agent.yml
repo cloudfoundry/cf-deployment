@@ -7,8 +7,9 @@
         release: cf-smoke-tests
     include:
       stemcell:
-      - os: ubuntu-bionic
       - os: ubuntu-jammy
+      - os: ubuntu-noble
+      - os: ubuntu-resolute
     jobs:
     - name: loggr-system-metrics-agent
       properties:
@@ -81,16 +82,16 @@
   path: /releases/name=system-metrics?
   value:
     name: system-metrics
-    sha1: sha256:65c01a3f939d4d5a96b4b8328908e8ce0891f65ceeb56a392bd63efe4452ef0f
-    url: https://bosh.io/d/github.com/cloudfoundry/system-metrics-release?v=3.0.33
-    version: 3.0.33
+    sha1: sha256:feb0ec10f4f075bca9d7e137221b16ea85f283c65efff4e550f462d5117f82f1
+    url: https://bosh.io/d/github.com/cloudfoundry/system-metrics-release?v=3.0.37
+    version: 3.0.37
 - type: replace
   path: /releases/name=system-metrics-scraper?
   value:
     name: system-metrics-scraper
-    sha1: sha256:d9500d64443ff530043d94687c4b1afea7934cc8bdc74e54f5509ee40d2c761a
-    url: https://bosh.io/d/github.com/cloudfoundry/system-metrics-scraper-release?v=4.0.31
-    version: 4.0.31
+    sha1: sha256:30be6eccc0509484d7bfa40026cbc29afd9db019fc3dc3c3bf49240fcb51e74a
+    url: https://bosh.io/d/github.com/cloudfoundry/system-metrics-scraper-release?v=4.0.35
+    version: 4.0.35
 - type: replace
   path: /variables/name=leadership_election_tls?
   value:

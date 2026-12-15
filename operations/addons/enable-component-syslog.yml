@@ -3,9 +3,9 @@
   value:
     include:
       stemcell:
-      - os: ubuntu-bionic
       - os: ubuntu-jammy
       - os: ubuntu-noble
+      - os: ubuntu-resolute
     jobs:
     - name: syslog_forwarder
       properties:
@@ -25,6 +25,6 @@
   path: /releases/-
   value:
     name: syslog
-    sha1: sha256:ee88259d56b1491fc218b5ef03b2ce2814fbe6b4bfd49c9501f813cfe897ae13
-    url: https://bosh.io/d/github.com/cloudfoundry/syslog-release?v=12.3.30
-    version: 12.3.30
+    sha1: sha256:d8028df460f8ab80a9d62f544c74e7bf7693f010ed3f10911681349d0c6220d4
+    url: https://bosh.io/d/github.com/cloudfoundry/syslog-release?v=12.3.34
+    version: 12.3.34

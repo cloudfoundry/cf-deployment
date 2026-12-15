@@ -10,11 +10,23 @@ configure-default-router-group.yml:
 disable-router-tls-termination.yml: {}
 disable-http2.yml: {}
 disable-dynamic-asgs.yml: {}
+disable-cflinuxfs4.yml:
+  ops:
+  - disable-cflinuxfs4.yml
+disable-cflinuxfs4-isolation-segment.yml:
+  ops:
+  - add-persistent-isolation-segment-diego-cell.yml
+  - disable-cflinuxfs4.yml
+  - disable-cflinuxfs4-isolation-segment.yml
 enable-cc-rate-limiting.yml:
   vars:
   - cc_rate_limiter_general_limit=blah
   - cc_rate_limiter_admin_limit=something
   - cc_rate_limiter_unauthenticated_limit=something
+enable-cc-concurrency-rate-limiting.yml:
+  vars:
+  - cc_concurrency_rate_limiter_logging_limit=10
+  - cc_concurrency_rate_limiter_blocking_limit=-1
 enable-cc-worker-metrics.yml: {}
 enable-scheduler-metrics.yml: {}
 enable-cpu-throttling.yml: {}
@@ -131,6 +143,9 @@ use-operator-provided-router-tls-certificates.yml:
   varsfiles:
   - example-vars-files/vars-use-operator-provided-router-tls-certificates.yml
 use-postgres.yml: {}
+set-postgres-password-auth-algorithm-scram-sha-256.yml:
+  ops:
+  - use-postgres.yml
 use-s3-blobstore.yml:
   ops:
   - use-external-blobstore.yml
