@@ -232,7 +232,7 @@ resources:
     private_bucket:
       endpoint: https://storage.googleapis.com
       bucket: bosh-core-stemcells-fips
-      regexp: (?P<version>[^/]+)/bosh-stemcell-[^/]+-aws-xen-hvm-ubuntu-jammy-fips-go_agent\.tgz
+      regexp: '(?P<version>[^/]+)/bosh-stemcell-[^/]+-aws-xen-hvm-ubuntu-jammy-fips-go_agent\.tgz'
 - name: stemcell-version-bump-detect
   type: stemcell-version-bump
   icon: dna
