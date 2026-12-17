@@ -7284,6 +7284,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: binary-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: binary-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -7569,6 +7615,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: dotnet-core-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: dotnet-core-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -7854,6 +7946,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: go-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: go-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -8139,6 +8277,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: java-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: java-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -8424,6 +8608,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: nginx-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: nginx-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -8709,6 +8939,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: nodejs-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: nodejs-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -8994,6 +9270,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: php-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: php-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -9279,6 +9601,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: python-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: python-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -9564,6 +9932,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: r-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: r-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -9849,6 +10263,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: ruby-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: ruby-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true
@@ -10134,6 +10594,52 @@ jobs:
           params:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: staticfile-buildpack-release
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: staticfile-buildpack
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: '#kubernetes'
+                icon_emoji: ':warning:'
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: Release Integration
         - put: cf-deployment-develop
           params:
             rebase: true

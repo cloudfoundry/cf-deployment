@@ -458,6 +458,54 @@ jobs:
             file: compiled-release-tarball/*.tgz
             predefined_acl: publicRead
         #@ if hasattr(r, "k8s") and r.k8s:
+        #@ if r.name.endswith("-buildpack"):
+        - try:
+            task: check-k8s-image
+            timeout: 2m
+            input_mapping:
+              release: #@ r.name + "-release"
+            config:
+              platform: linux
+              image_resource:
+                type: registry-image
+                source:
+                  repository: gcr.io/go-containerregistry/crane
+                  tag: debug
+                version:
+                  digest: sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+              inputs:
+              - name: release
+              outputs:
+              - name: k8s-image-check
+              params:
+                IMAGE_NAME: #@ r.name
+              run:
+                path: /busybox/sh
+                args:
+                - -ec
+                - |
+                  version=$(cat release/version)
+                  image="ghcr.io/cloudfoundry/k8s/${IMAGE_NAME}:${version}"
+                  if crane manifest "${image}" > /dev/null; then
+                    echo "Kubernetes buildpack image available: ${image}"
+                    exit 0
+                  fi
+                  printf 'Kubernetes buildpack image not yet available: %s\nBOSH validation succeeded. This warning does not block the develop update.\n' \
+                    "${image}" > k8s-image-check/message.txt
+                  cat k8s-image-check/message.txt
+                  exit 1
+            on_failure:
+              put: slack-alert
+              params:
+                channel: "#kubernetes"
+                icon_emoji: ":warning:"
+                text: |
+                  $TEXT_FILE_CONTENT
+
+                  CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
+                text_file: k8s-image-check/message.txt
+                username: "Release Integration"
+        #@ else:
         - try:
             task: check-k8s-chart
             timeout: 2m
@@ -502,6 +550,7 @@ jobs:
                   CI job: https://concourse.wg-ard.ci.cloudfoundry.org/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME
                 text_file: k8s-chart-check/message.txt
                 username: "Release Integration"
+        #@ end
         #@ end
         - put: cf-deployment-develop
           params:
