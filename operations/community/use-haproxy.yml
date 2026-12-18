@@ -6,7 +6,7 @@
     url: https://bosh.io/d/github.com/cloudfoundry-incubator/haproxy-boshrelease?v=17.1.0%2B3.2.28
     version: 17.1.0+3.2.28
 - type: replace
-  path: /instance_groups/name=smoke-tests
+  path: /instance_groups/0:before
   value:
     azs:
     - z1
@@ -28,30 +28,4 @@
     networks:
     - name: default
     stemcell: default
-    vm_type: minimal
-- type: replace
-  path: /instance_groups/-
-  value:
-    azs:
-    - z1
-    instances: 1
-    jobs:
-    - name: smoke_tests
-      properties:
-        smoke_tests:
-          api: https://api.((system_domain))
-          apps_domain: ((system_domain))
-          cf_dial_timeout_in_seconds: 300
-          org: cf_smoke_tests_org
-          password: ((cf_admin_password))
-          space: cf_smoke_tests_space
-          user: admin
-      release: cf-smoke-tests
-    lifecycle: errand
-    name: smoke-tests
-    networks:
-    - name: default
-    stemcell: default
-    update:
-      serial: true
     vm_type: minimal
