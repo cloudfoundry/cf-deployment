@@ -2277,11 +2277,79 @@ jobs:
           operations/set-postgres-password-auth-algorithm-scram-sha-256.yml
           operations/stop-skipping-tls-validation.yml
           operations/experimental/enable-tls-cloud-controller-postgres.yml
-          operations/test/fips-stemcell-noble.yml
+          operations/use-latest-stemcell.yml
         VARS_FILES: |
           environments/test/rubeus/syslog-vars.yml
         REGENERATE_CREDENTIALS: true
         SKIP_STEMCELL_UPLOAD: true
+    # Proves the deployment really runs in FIPS mode: all deployed stemcells must be FIPS
+    # stemcells and every VM must report /proc/sys/crypto/fips_enabled = 1.
+    - task: verify-fips-mode
+      config:
+        platform: linux
+        image_resource:
+          type: docker-image
+          source:
+            repository: cloudfoundry/cf-deployment-concourse-tasks
+        inputs:
+          - name: cf-deployment-concourse-tasks
+          - name: relint-envs
+        params:
+          BBL_STATE_DIR: environments/test/rubeus/bbl-state
+          DEPLOYMENT_NAME: cf
+        run:
+          path: bash
+          dir: ""
+          args:
+            - -c
+            - |
+              #!/bin/bash
+              set -euo pipefail
+              source cf-deployment-concourse-tasks/shared-functions
+              ln -s relint-envs bbl-state
+              setup_bosh_env_vars
+              set +x
+
+              echo "=== Stemcells in use"
+              in_use="$(bosh stemcells --json | jq -r '.Tables[0].Rows[] | select(.version | endswith("*")) | "\(.name) \(.version)"')"
+              echo "${in_use}"
+              if [ -z "${in_use}" ]; then
+                echo "FAIL: no stemcell in use"; exit 1
+              fi
+              if echo "${in_use}" | grep -v -q "fips"; then
+                echo "FAIL: a stemcell in use is not a FIPS stemcell"; exit 1
+              fi
+
+              echo "=== fips_enabled per VM"
+              vms="$(bosh -d "${DEPLOYMENT_NAME}" vms --json | jq -r '.Tables[0].Rows[].instance')"
+              expected="$(echo "${vms}" | grep -c .)"
+              groups="$(echo "${vms}" | cut -d/ -f1 | sort -u)"
+              checked=0
+              failed=0
+              for group in ${groups}; do
+                if ! out="$(bosh -d "${DEPLOYMENT_NAME}" ssh "${group}" -r --json -c 'cat /proc/sys/crypto/fips_enabled')"; then
+                  echo "FAIL: bosh ssh to ${group} failed:"; echo "${out}"; exit 1
+                fi
+                while IFS=$'\t' read -r instance value; do
+                  value="$(echo "${value}" | tr -d '[:space:]')"
+                  checked=$((checked + 1))
+                  if [ "${value}" = "1" ]; then
+                    echo "OK    ${instance}: fips_enabled=${value}"
+                  else
+                    echo "FAIL  ${instance}: fips_enabled='${value}'"
+                    failed=$((failed + 1))
+                  fi
+                done < <(echo "${out}" | jq -r '.Tables[0].Rows[] | [.instance, .stdout] | @tsv')
+              done
+
+              echo "=== Checked ${checked} of ${expected} VMs, ${failed} without FIPS mode"
+              if [ "${checked}" -ne "${expected}" ]; then
+                echo "FAIL: could not check every VM"; exit 1
+              fi
+              if [ "${failed}" -ne 0 ]; then
+                exit 1
+              fi
+              echo "All VMs run with FIPS mode enabled."
     - task: update-integration-configs
       file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
       attempts: 3

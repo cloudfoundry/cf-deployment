@@ -122,6 +122,9 @@ groups:
 - name: update-fips-stemcell
   jobs:
   - update-fips-stemcell
+- name: update-noble-fips-stemcell
+  jobs:
+  - update-noble-fips-stemcell
 - name: debug
   jobs: []
 - name: cleanup
@@ -232,7 +235,19 @@ resources:
     private_bucket:
       endpoint: https://storage.googleapis.com
       bucket: bosh-core-stemcells-fips
-      regexp: '(?P<version>[^/]+)/bosh-stemcell-[^/]+-aws-xen-hvm-ubuntu-jammy-fips-go_agent\.tgz'
+      regexp: (?P<version>[^/]+)/bosh-stemcell-[^/]+-aws-xen-hvm-ubuntu-jammy-fips-go_agent\.tgz
+- name: noble-fips-stemcell
+  type: bosh-io-stemcell
+  icon: dna
+  source:
+    name: bosh-aws-xen-hvm-ubuntu-noble-fips
+    auth:
+      access_key: ((ci_dev_gcp_service_account_hmac_access_key))
+      secret_key: ((ci_dev_gcp_service_account_hmac_secret))
+    private_bucket:
+      endpoint: https://storage.googleapis.com
+      bucket: test-bosh-noble-fips
+      regexp: aws/bosh-stemcell-(?P<version>[^-]+)-aws-xen-hvm-ubuntu-noble-fips\.tgz
 - name: stemcell-version-bump-detect
   type: stemcell-version-bump
   icon: dna
@@ -15075,6 +15090,30 @@ jobs:
       STEMCELL_STACK: ubuntu-jammy
       ORIGINAL_OPS_FILE_PATH: operations/test/fips-stemcell.yml
       UPDATED_OPS_FILE_PATH: operations/test/fips-stemcell.yml
+  - put: cf-deployment-develop
+    params:
+      rebase: true
+      repository: updated-stemcell-ops-file
+- name: update-noble-fips-stemcell
+  public: true
+  serial: true
+  plan:
+  - in_parallel:
+    - get: runtime-ci
+    - get: cf-deployment-develop
+    - get: noble-fips-stemcell
+      trigger: true
+      params:
+        tarball: false
+  - task: update-stemcell-ops
+    file: runtime-ci/tasks/update-stemcell-ops/task.yml
+    input_mapping:
+      ops-files: cf-deployment-develop
+      stemcell: noble-fips-stemcell
+    params:
+      STEMCELL_STACK: ubuntu-noble
+      ORIGINAL_OPS_FILE_PATH: operations/test/fips-stemcell-noble.yml
+      UPDATED_OPS_FILE_PATH: operations/test/fips-stemcell-noble.yml
   - put: cf-deployment-develop
     params:
       rebase: true
