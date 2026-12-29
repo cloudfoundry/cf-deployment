@@ -3,7 +3,7 @@ jobs:
     plan:
       - in_parallel:
           steps:
-            - get: jammy-stemcell
+            - get: jammy-fips-stemcell
             - get: cf-deployment
             - get: daily
               trigger: true
@@ -20,7 +20,7 @@ jobs:
               passed:
                 - stable-acquire-pool
               trigger: true
-            - get: jammy-stemcell
+            - get: jammy-fips-stemcell
               passed:
                 - stable-acquire-pool
             - get: cf-deployment
@@ -36,13 +36,33 @@ jobs:
           BBL_STATE_DIR: environments/test/bellatrix/bbl-state
           IGNORE_ERRORS: "true"
         task: guarantee-no-existing-cf-deployment
-      - file: runtime-ci/tasks/bosh-upload-stemcell/task.yml
-        input_mapping:
-          bbl-state: relint-envs
-          stemcell: jammy-stemcell
-        params:
-          BBL_STATE_DIR: environments/test/bellatrix/bbl-state
-        task: upload-jammy-stemcell
+      # The standard bosh-upload-stemcell task uploads from the stemcell's
+      # (protected) URL, which fails for the private FIPS bucket. Instead upload
+      # the local tarball downloaded by the jammy-fips-stemcell resource.
+      - task: upload-jammy-fips-stemcell
+        config:
+          platform: linux
+          image_resource:
+            type: docker-image
+            source:
+              repository: cloudfoundry/cf-deployment-concourse-tasks
+          inputs:
+            - name: cf-deployment-concourse-tasks
+            - name: jammy-fips-stemcell
+            - name: relint-envs
+          params:
+            BBL_STATE_DIR: environments/test/bellatrix/bbl-state
+          run:
+            path: bash
+            dir: ""
+            args:
+              - -c
+              - |
+                #!/bin/bash
+                source cf-deployment-concourse-tasks/shared-functions
+                ln -s relint-envs bbl-state
+                setup_bosh_env_vars
+                bosh upload-stemcell ./jammy-fips-stemcell/stemcell.tgz
       - file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
         attempts: 2
         input_mapping:
@@ -209,10 +229,17 @@ resources:
       location: Europe/Berlin
       days: [Monday, Tuesday, Wednesday, Thursday, Friday]
   - icon: dna
-    name: jammy-stemcell
-    source:
-      name: bosh-google-kvm-ubuntu-jammy-go_agent
+    name: jammy-fips-stemcell
     type: bosh-io-stemcell
+    source:
+      name: bosh-google-kvm-ubuntu-jammy-fips-go_agent
+      auth:
+        access_key: ((ci_dev_gcp_service_account_hmac_access_key))
+        secret_key: ((ci_dev_gcp_service_account_hmac_secret))
+      private_bucket:
+        endpoint: https://storage.googleapis.com
+        bucket: bosh-core-stemcells-fips
+        regexp: '(?P<version>[^/]+)/bosh-stemcell-[^/]+-google-kvm-ubuntu-jammy-fips-go_agent\.tgz'
   - icon: github
     name: cf-acceptance-tests-rc
     source:
